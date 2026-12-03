@@ -17,11 +17,13 @@ const password = ref('')
 const confirmPassword = ref('')
 const error = ref('')
 const isSubmitting = ref(false)
+const accountCreated = ref(false)
 
 watch(
   () => props.mode,
   () => {
     error.value = ''
+    accountCreated.value = false
     password.value = ''
     confirmPassword.value = ''
   },
@@ -44,11 +46,13 @@ async function submit() {
   try {
     if (props.mode === 'signup') {
       await register(username.value, password.value)
-      await signIn(username.value, password.value)
-    } else {
-      await signIn(username.value, password.value)
+      password.value = ''
+      confirmPassword.value = ''
+      accountCreated.value = true
+      return
     }
 
+    await signIn(username.value, password.value)
     const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/users'
     await router.replace(redirect)
   } catch (caughtError) {
@@ -70,7 +74,18 @@ async function submit() {
         <span>orbit<span class="brand-light">. dashboard</span></span>
       </RouterLink>
 
-      <div class="auth-heading">
+      <div v-if="accountCreated" class="auth-heading">
+        <p class="eyebrow">ACCOUNT CREATED</p>
+        <h1>You're all set, {{ username }}!</h1>
+        <p class="auth-subtitle">
+          Your account was created successfully. Sign in to continue to your dashboard.
+        </p>
+        <RouterLink class="primary-button auth-submit success-sign-in" to="/login">
+          Sign in
+        </RouterLink>
+      </div>
+
+      <div v-else class="auth-heading">
         <p class="eyebrow">{{ mode === 'signup' ? 'GET STARTED' : 'WELCOME BACK' }}</p>
         <h1>{{ mode === 'signup' ? 'Create your account' : 'Sign in to your account' }}</h1>
         <p class="auth-subtitle">
@@ -82,7 +97,7 @@ async function submit() {
         </p>
       </div>
 
-      <form class="auth-form" @submit.prevent="submit">
+      <form v-if="!accountCreated" class="auth-form" @submit.prevent="submit">
         <label for="username">Username</label>
         <input
           id="username"
@@ -132,7 +147,7 @@ async function submit() {
         </button>
       </form>
 
-      <p class="auth-switch">
+      <p v-if="!accountCreated" class="auth-switch">
         {{ mode === 'signup' ? 'Already have an account?' : 'New to Orbit?' }}
         <RouterLink :to="mode === 'signup' ? '/login' : '/signup'">
           {{ mode === 'signup' ? 'Sign in' : 'Create an account' }}
